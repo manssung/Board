@@ -13,3 +13,7 @@ lib/generated/
 
 # Local challenge documents, slides, and build assets.
 /artifacts/ai-challenge/
+
+# Local portfolio presentations and temporary presentation work.
+/artifacts/qa-portfolio/
+/.presentation-polish/

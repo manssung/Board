@@ -17,6 +17,8 @@ import {
 import { getRecommendationCandidates } from './util/conditionCandidateFilter';
 import AppToast, { showToast } from './components/AppToast';
 import AiDraftList from './components/AiDraftList';
+import AiNoResult from './components/AiNoResult';
+import AiCoverageReview from './components/AiCoverageReview';
 import WorkspaceEmptyState from './components/WorkspaceEmptyState';
 import { useUnansweredInquiries } from './hooks/useUnansweredInquiries';
 import { useInboxPreanalysis } from './hooks/useInboxPreanalysis';
@@ -211,8 +213,8 @@ const runAiGeneration = async () => {
       showToast(`조건 ${newConditionItems.length}개를 추천했습니다. 오른쪽에서 검토 후 적용해 주세요.`, 'success');
 
     } else {
-      setNoAiResults();
-      showToast("적절한 조건을 찾지 못했습니다.\n질문을 더 구체적으로 적어주세요.", 'error');
+      setNoAiResults({ request: customerQuery, count: 0, coverage: aiResult.coverage || [] });
+      showToast('추천 조건이 없습니다. 오른쪽 분석 결과에서 검토 이유를 확인해 주세요.', 'info');
     }
   };
 
@@ -269,7 +271,7 @@ const runAiGeneration = async () => {
       if (cachedDrafts.length) {
         setAiRecommendations(cachedDrafts, { request: query, count: cachedDrafts.length, coverage: cached.result.coverage || [] });
       } else {
-        setNoAiResults();
+        setNoAiResults({ request: query, count: 0, coverage: cached.result.coverage || [] });
       }
     } else {
       resetAiWorkflow();
@@ -597,7 +599,7 @@ const runAiGeneration = async () => {
                         )}
                       </>
                     )}
-                    {lastAiResult && (
+                    {lastAiResult?.count > 0 && (
                       <div className="ai-inline-result">최근 추천: {lastAiResult.count}개 조건 초안을 만들었습니다. 검토 후 적용해 주세요.</div>
                     )}
                     <textarea
@@ -647,11 +649,12 @@ const runAiGeneration = async () => {
                 </div>
               </div>
               <div className={`panel-content ${activeTab === 'manual' ? 'manual-panel-content' : ''}`}>
+                {lastAiResult?.count > 0 && <AiCoverageReview key={activeTab} coverage={lastAiResult.coverage || []} collapsible={activeTab === 'manual'} />}
                 {activeTab === 'ai' && aiWorkflowPhase === 'loading' && (
                   <WorkspaceEmptyState className="ai-empty-state ai-loading-state" icon="⋯" title="조건을 분석하고 있습니다." description="증권사 조건 목록과 고객 문의를 비교하고 있습니다." />
                 )}
                 {activeTab === 'ai' && aiWorkflowPhase === 'no_result' && (
-                  <WorkspaceEmptyState className="ai-empty-state ai-no-result-state" icon="?" title="추천할 조건을 찾지 못했습니다." description="문의 내용을 조금 더 구체적으로 작성하거나 조건 목록을 확인해 주세요." />
+                  <AiNoResult coverage={lastAiResult?.coverage || []} />
                 )}
                 {activeTab === 'ai' && aiWorkflowPhase === 'error' && (
                   <WorkspaceEmptyState className="ai-empty-state ai-error-state" icon="!" title="조건 추천을 완료하지 못했습니다." description="안내 팝업의 내용을 확인한 뒤 잠시 후 다시 시도해 주세요." />

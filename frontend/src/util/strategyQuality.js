@@ -1,3 +1,5 @@
+import { normalizeQuantitySeparators } from './formatConditionDetail';
+
 const valueOf = (condition = {}) => String(condition.comment ?? condition.detail ?? '').trim();
 const identityOf = (condition = {}) => [condition.type, condition.path, valueOf(condition)]
   .map((value) => String(value || '').trim().toLowerCase())
@@ -11,8 +13,10 @@ export function buildStrategyIssues(conditions = []) {
     if (!valueOf(condition)) {
       issues.push({ type: 'error', index, title: `${index + 1}번째 조건의 설정값이 비어 있습니다.`, action: '설정값 입력' });
     }
-    if (condition.requiresConfirmation) {
-      issues.push({ type: 'warning', index, title: condition.confirmationNote || `${index + 1}번째 추천 조건은 작업자 확인이 필요합니다.`, action: '조건 확인' });
+    const text = normalizeQuantitySeparators(valueOf(condition));
+    const ranges = text.matchAll(/([+-]?\d+(?:\.\d+)?)\s*([^\d~]*?)\s*~\s*([+-]?\d+(?:\.\d+)?)\s*([^\s\d,;~]*)/g);
+    if ([...ranges].some(range => (!range[2].trim() || range[2].trim() === range[4].trim()) && Number(range[1]) > Number(range[3]))) {
+      issues.push({ type: 'error', index, title: (index + 1) + '번째 조건의 범위 시작값이 끝값보다 큽니다.', action: '범위 수정' });
     }
     const identity = identityOf(condition);
     if (seen.has(identity)) {

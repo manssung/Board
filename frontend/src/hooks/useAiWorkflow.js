@@ -15,7 +15,7 @@ function aiWorkflowReducer(state, action) {
     case 'REQUEST_FAILED':
       return { ...state, phase: 'error' };
     case 'NO_RESULTS':
-      return { ...state, phase: 'no_result', drafts: [], lastResult: null };
+      return { ...state, phase: 'no_result', drafts: [], lastResult: action.lastResult || null };
     case 'RECOMMENDATIONS_READY':
       return { phase: 'review', drafts: action.drafts, lastResult: action.lastResult };
     case 'ENTER_EDITING':
@@ -46,7 +46,7 @@ export function useAiWorkflow() {
   const resetAiWorkflow = useCallback(() => dispatch({ type: 'RESET' }), []);
   const startAiWorkflow = useCallback(() => dispatch({ type: 'REQUEST_STARTED' }), []);
   const failAiWorkflow = useCallback(() => dispatch({ type: 'REQUEST_FAILED' }), []);
-  const setNoAiResults = useCallback(() => dispatch({ type: 'NO_RESULTS' }), []);
+  const setNoAiResults = useCallback((lastResult) => dispatch({ type: 'NO_RESULTS', lastResult }), []);
   const setAiRecommendations = useCallback((drafts, lastResult) => dispatch({ type: 'RECOMMENDATIONS_READY', drafts, lastResult }), []);
   const enterConditionEditing = useCallback(() => dispatch({ type: 'ENTER_EDITING' }), []);
   const markEditingEmpty = useCallback(() => dispatch({ type: 'EDITING_EMPTIED' }), []);

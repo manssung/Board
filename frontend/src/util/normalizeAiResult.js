@@ -8,6 +8,7 @@ function normalizeAiResult(data, conditionList) {
 
   rawList.forEach((result) => {
     const matchedIndex = Number(result?.originalIndex);
+    if (seenIndex.has(matchedIndex)) return;
     if (
       Number.isInteger(matchedIndex) && result?.originalIndex != null &&
       matchedIndex !== -1 &&
@@ -16,9 +17,11 @@ function normalizeAiResult(data, conditionList) {
     ) {
       const source = conditionList[matchedIndex];
       let detail = applyTemplate(source.detail, result);
-      const retainDraft = detail === null && result.requiresConfirmation === true && result.confidence !== 'low' && source.detail && !/\([A-Z][A-Z0-9_]*\)/.test(source.detail);
+      // A valid catalogue condition remains a reviewable draft even when settings cannot be mapped.
+      const retainDraft = (detail === null || result.confidence === 'low') && typeof source.detail === 'string' && source.detail.trim().length > 0;
+      const requiresConfirmation = result.requiresConfirmation === true || retainDraft;
       if (retainDraft) detail = source.detail;
-      if (detail === null || result.confidence === 'low') {
+      if (detail === null) {
         rejected = true;
         return;
       }
@@ -31,8 +34,8 @@ function normalizeAiResult(data, conditionList) {
           ? String(result.confidence).toLowerCase()
           : 'medium',
         nextOperator: result.nextOperator === 'or' ? 'or' : 'and',
-        requiresConfirmation: result.requiresConfirmation === true,
-        confirmationNote: result.requiresConfirmation === true ? [typeof result.confirmationNote === 'string' ? result.confirmationNote.trim() : '', retainDraft ? '요청 설정을 확정하지 못해 원본 기본값을 유지했습니다.' : ''].filter(Boolean).join(' ') || '요청 수치와 비교 방식을 확인해 주세요.' : '',
+        requiresConfirmation,
+        confirmationNote: requiresConfirmation ? [typeof result.confirmationNote === 'string' ? result.confirmationNote.trim() : '', retainDraft ? '관련 조건 후보입니다. 요청 설정을 확정하지 못해 원본 기본값을 유지했습니다. 담당자가 수치·비교 방식·기간을 수정하거나 제외해 주세요.' : ''].filter(Boolean).join(' ') || '요청 수치와 비교 방식을 확인해 주세요.' : '',
       });
     } else { rejected = true; }
   });
@@ -45,7 +48,11 @@ function normalizeAiResult(data, conditionList) {
     })).filter((item) => item.request)
     : [];
 
-  // Partial removal can change AND/OR semantics: require rechecking the whole strategy.
+  // Keep usable drafts; missing catalogue entries require reviewing the remaining logical links.
+  if (rejected) matchedItems.forEach(item => {
+    item.requiresConfirmation = true;
+    item.confirmationNote = [item.confirmationNote, '일부 후보를 목록에서 확인하지 못했습니다. 조건 누락과 AND/OR 연결을 검토해 주세요.'].filter(Boolean).join(' ');
+  });
   if (rejected || matchedItems.length === 0 || matchedItems.some(item=>item.requiresConfirmation)) {
     coverage.forEach((item) => {
       item.status = 'needs_confirmation';
@@ -53,6 +60,9 @@ function normalizeAiResult(data, conditionList) {
     });
   }
   if (rejected && coverage.length === 0) coverage.push({ request: '추천 조건 검증', status: 'needs_confirmation', reason: '원본 입력 형식과 맞지 않거나 근거가 부족한 조건이 있어 재확인이 필요합니다.' });
-  return { conditions: rejected ? [] : matchedItems, coverage };
+  if (coverage.length === 0) matchedItems.filter(item => item.requiresConfirmation).forEach(item => {
+    coverage.push({ request: item.path || '추천 조건 설정 확인', status: 'needs_confirmation', reason: item.confirmationNote });
+  });
+  return { conditions: matchedItems, coverage };
 }
 module.exports = { normalizeAiResult };

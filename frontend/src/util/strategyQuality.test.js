@@ -23,3 +23,17 @@ describe('strategy quality', () => {
     expect(result).toEqual({ applied: 1, modified: 1, manual: 1, excluded: 1 });
   });
 });
+
+test('AI 확인 메모는 현재 검증에서 반복하지 않고 실제 범위 오류는 검출한다', () => {
+  const items = [{ path:'거래대금', detail:'100원 ~ 50원', requiresConfirmation:true, confirmationNote:'AI 분석 당시 메모' }];
+  const issues = buildStrategyIssues(items);
+  expect(issues).toHaveLength(1);
+  expect(issues[0].title).toContain('범위 시작값');
+  expect(issues[0].title).not.toContain('AI 분석 당시 메모');
+  expect(buildStrategyIssues([{...items[0], comment:'20원 ~ 50원'}])).toEqual([]);
+});
+
+test('단위가 다른 범위를 단순한 숫자 크기로 역전 판정하지 않는다', () => {
+  expect(buildStrategyIssues([{path:'금액', detail:'5천원 ~ 1만원'}])).toEqual([]);
+  expect(buildStrategyIssues([{path:'금액', detail:'1,000원 ~ 500원'}])[0].type).toBe('error');
+});

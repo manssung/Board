@@ -12,21 +12,26 @@ test.each([
   { detail: '10억원 ~ 50억원' },
   { detail: '10백만원 ~ 50백만원', numericValues: ['10'] },
   { detail: '10백만원 ~ 50백만원', confidence: 'low' },
-  { detail: '10백만원 ~ 50백만원', originalIndex: 999 },
   { detail: '60백만원 ~ 20백만원' },
-])('구조 변경과 근거 부족을 확정 답변에서 제외한다: %j', (match) => {
+])('설정이 맞지 않아도 실제 조건은 기본값의 검토 후보로 유지한다: %j', (match) => {
   const result = analyze(match);
-  expect(result.conditions).toEqual([]);
+  expect(result.conditions).toHaveLength(1);
+  expect(result.conditions[0].detail).toBe('10백만원 ~ 50백만원');
+  expect(result.conditions[0].requiresConfirmation).toBe(true);
   expect(result.coverage[0].status).toBe('needs_confirmation');
 });
-test('AND/OR 일부를 삭제해 의미가 달라지는 것을 막는다', () => {
+test('설정이 다른 후보도 유지하면서 원래 AND/OR 연결을 보존한다', () => {
   const result = normalizeAiResult({ matches: [
     { originalIndex: 0, detail: '10백만원 ~ 50백만원', nextOperator: 'or' },
     { originalIndex: 1, detail: '20백만원 이상' },
   ] }, [...source, { detail: '20백만원 ~ 80백만원' }]);
-  expect(result.conditions).toEqual([]);
+  expect(result.conditions).toHaveLength(2);
+  expect(result.conditions[0].nextOperator).toBe('or');
+  expect(result.conditions[1].detail).toBe('20백만원 ~ 80백만원');
+  expect(result.conditions[1].requiresConfirmation).toBe(true);
   expect(result.coverage[0].status).toBe('needs_confirmation');
 });
+
 test('지표 인자와 문장 구분 쉼표를 보존한다', () => {
   const result = normalizeAiResult({ matches: [{ originalIndex: 0, detail: 'RSI[14,6], 거래대금 1,000,000원', numericValues: ['14', '6', '1000000'] }] }, [{ detail: 'RSI[14,6], 거래대금 5,000원' }]);
   expect(result.conditions[0].detail).toBe('RSI[14,6], 거래대금 1,000,000원');
@@ -34,10 +39,10 @@ test('지표 인자와 문장 구분 쉼표를 보존한다', () => {
 test('빈 원본으로 조건을 만들어내지 않는다', () => {
   expect(normalizeAiResult({ matches: [{ originalIndex: 0, detail: '100원 이상' }] }, [{ detail: '' }]).conditions).toEqual([]);
 });
-test('프롬프트와 응답 스키마가 숫자 슬롯 및 보수적인 선택을 요구한다', () => {
+test('프롬프트와 응답 스키마가 원본 숫자 슬롯 및 관련 후보 추천을 요구한다', () => {
   const prompt = buildPrompt('거래대금', source, '신한증권');
   expect(prompt).toContain('기본 숫자 슬롯:["10","50"]');
-  expect(prompt).toContain('low 후보는 반환하지 마세요');
+  expect(prompt).toContain('같은 지표의 근접 후보는 설정이 달라도');
   expect(responseSchema.properties.matches.items.required).toContain('numericValues');
 });
 
@@ -68,4 +73,31 @@ test('프롬프트는 수치 미확정을 조건 누락으로 처리하지 않�
  expect(prompt).toContain('추천할 조건 종류를 찾는 것을 수치 설정 확정보다 우선');
  expect(prompt).not.toContain('그 조건은 matches에 넣지 마세요');
  expect(prompt).not.toContain('필수 수치나 범위 경계가 빠져 구현을 확정할 수 없으면 matches에서 제외');
+});
+
+test('거래량과 시가총액의 단방향 요청에 범위 조건을 기본값 후보로 남긴다', () => {
+ const catalogue=[{path:'거래량 범위',detail:'거래량 0주 ~ 999주'},{path:'시가총액 범위',detail:'시가총액 10억원 ~ 50억원'}];
+ const result=normalizeAiResult({matches:[
+  {originalIndex:0,detail:'거래량 100000주 이상',numericValues:['100000'],confidence:'high'},
+  {originalIndex:1,detail:'시가총액 50000억원 이상',numericValues:['50000'],confidence:'high'},
+ ],coverage:[{request:'거래량 10만주 이상',status:'covered'},{request:'시가총액 5조 이상',status:'covered'}]},catalogue);
+ expect(result.conditions.map(item=>item.path)).toEqual(['거래량 범위','시가총액 범위']);
+ expect(result.conditions.map(item=>item.detail)).toEqual(['거래량 0주 ~ 999주','시가총액 10억원 ~ 50억원']);
+ expect(result.conditions.every(item=>item.requiresConfirmation)).toBe(true);
+ expect(result.coverage.every(item=>item.status==='needs_confirmation')).toBe(true);
+});
+
+test('목록에 없는 ID만 제외하고 실제 다른 후보는 확인 필요로 보존한다', () => {
+ const result=normalizeAiResult({matches:[{originalIndex:0,detail:'20백만원 ~ 60백만원',nextOperator:'or'},{originalIndex:999,detail:'없는 조건'}]},source);
+ expect(result.conditions).toHaveLength(1);
+ expect(result.conditions[0].requiresConfirmation).toBe(true);
+ expect(result.conditions[0].confirmationNote).toContain('AND/OR');
+ expect(normalizeAiResult({matches:[{originalIndex:999,detail:'없는 조건'}]},source).conditions).toEqual([]);
+});
+
+test('미해결 입력과 중복 ID도 전체 추천을 없애지 않는다', () => {
+ const result=normalizeAiResult({matches:[{originalIndex:0,detail:'거래량 100주 이상'},{originalIndex:0,detail:'중복'}]},[{path:'거래량 범위',detail:'거래량 (C1)주 ~ (C2)주'}]);
+ expect(result.conditions).toHaveLength(1);
+ expect(result.conditions[0].detail).toBe('거래량 (C1)주 ~ (C2)주');
+ expect(result.conditions[0].requiresConfirmation).toBe(true);
 });

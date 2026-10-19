@@ -99,13 +99,12 @@ const SelectedConditions = ({
       return map;
     }, new Map());
   }, [selectedConditions]);
-  const hasAiCondition = selectedConditions.some((condition) => condition.aiReason !== undefined || condition.aiConfidence !== undefined);
 
 
   return (
     <div className="selected-conditions-workspace" ref={workspaceRef}>
       <SourceInquiry sourceInquiry={sourceInquiry} />
-      {hasAiCondition && <StrategyQualityPanel
+      {selectedConditions.length > 0 && <StrategyQualityPanel
         conditions={selectedConditions}
         aiRecommendationCount={aiRecommendationCount}
         remainingAiDraftCount={remainingAiDraftCount}

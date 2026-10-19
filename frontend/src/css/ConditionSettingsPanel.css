@@ -5,3 +5,11 @@
 
 .settings-heading-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}.settings-heading-actions .settings-apply{padding:7px 10px;border:1px solid #2e6fce;border-radius:7px;background:#2e6fce;color:#fff;font:600 12px system-ui;white-space:nowrap;cursor:pointer}.settings-heading-actions .settings-apply:disabled{opacity:.4;cursor:not-allowed}
 .kb-template-sentence{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:14px 0;line-height:2;color:#425b7c;font-size:12px}.kb-template-sentence input,.kb-template-sentence select{box-sizing:border-box;width:auto;max-width:180px;height:30px;border:1px solid #cbd9ec;border-radius:5px;padding:4px 6px;background:#fff;color:#274f86;font:600 12px system-ui}.kb-template-sentence input{width:78px}.kb-template-sentence input:focus,.kb-template-sentence select:focus{outline:2px solid #b4d1f7}.kb-inline-editor{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:0 0 100%;padding:4px 0}.kb-inline-editor .kb-template-sentence{flex:1;margin:0}.kb-radio-options{display:flex;flex-wrap:wrap;gap:9px;border:0;padding:0;margin:12px 0}.kb-radio-options legend{font-size:11px;color:#7d8ba0;margin-bottom:6px}.kb-radio-options label{display:flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid #d5e1f0;border-radius:6px;font-size:12px}.kb-radio-options input{accent-color:#3271d1}.kb-radio-value{font-size:12px;color:#3167b0}
+
+.settings-preview label > span { display: block; margin-bottom: 6px; color: #60748f; font-size: 11px; }
+.settings-preview textarea { box-sizing: border-box; width: 100%; min-height: 64px; padding: 9px; border: 1px solid #cbd9ed; border-radius: 6px; background: #fff; color: #28538e; font: 12px/1.7 system-ui; resize: vertical; }
+.settings-preview textarea:focus { outline: 2px solid #8fb4ea; outline-offset: 1px; }
+.settings-preview small { display: block; margin-top: 5px; color: #61748d; font-size: 11px; line-height: 1.6; }
+.settings-manual-preview button { margin-top: 6px; padding: 5px 8px; border: 1px solid #cbd9ed; border-radius: 6px; background: #fff; color: #28538e; font-size: 11px; cursor: pointer; }
+
+.kb-inline-editor > .settings-preview { flex: 0 0 100%; box-sizing: border-box; min-width: 0; margin-top: 4px; }
