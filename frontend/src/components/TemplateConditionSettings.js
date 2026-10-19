@@ -3,13 +3,15 @@ import { buildConditionDetail, readConditionValues, splitConditionTemplate } fro
 import '../css/ConditionSettingsPanel.css';
 import EditableConditionPreview from './EditableConditionPreview';
 import useConditionPreview from '../hooks/useConditionPreview';
+import { formatConditionDetail } from '../util/formatConditionDetail';
 export default function TemplateConditionSettings({ condition, onApply, onCancel, compact = false }) {
  const schema=condition.inputSchema;
  const id=useId();
  const [values,setValues]=useState({});
  const [recognized,setRecognized]=useState(false);
  const result=buildConditionDetail(schema,values);
- const preview=useConditionPreview(result);
+ const generatedText=nextValues=>formatConditionDetail(splitConditionTemplate(schema.template).map((part,index)=>index%2?(nextValues[part]??''):part).join('').replace(/\s+/g,' ').trim());
+ const preview=useConditionPreview(result,generatedText(values));
  const setPreviewText=preview.setText;
  useEffect(()=>{
   const current=readConditionValues(schema,condition.comment??condition.detail);
@@ -17,7 +19,7 @@ export default function TemplateConditionSettings({ condition, onApply, onCancel
   setRecognized(!!current);
   setPreviewText(!current && condition.comment !== undefined ? condition.comment : null);
  },[schema,condition.comment,condition.detail,setPreviewText]);
- const update=(packet,value)=>{preview.resumeIfEmpty();setValues(previous=>({...previous,[packet]:value}));};
+ const update=(packet,value)=>{const nextValues={...values,[packet]:value};preview.changeSettings(buildConditionDetail(schema,nextValues),generatedText(nextValues));setValues(nextValues);};
  const renderField=field=>field.type==='number'?<input className="kb-token-number" aria-label={`${schema.name} ${field.packet}`} type="text" inputMode="decimal" title={Number.isFinite(field.maxLength) ? `적용 가능: 숫자 최대 ${field.maxLength}자리` : undefined} value={values[field.packet]??''} onChange={event=>update(field.packet,event.target.value)} />:field.type==='select'?<select aria-label={`${schema.name} ${field.packet}`} value={values[field.packet]??''} onChange={event=>update(field.packet,event.target.value)}><option value="">선택</option>{field.options.map(option=><option key={option.value}>{option.label}</option>)}</select>:<strong className="kb-radio-value">{values[field.packet]||'선택 필요'}</strong>;
  const sentence=<div className="kb-template-sentence">{splitConditionTemplate(schema.template).map((part,index)=>index%2?<React.Fragment key={index}>{renderField(schema.fields.find(field=>field.packet===part))}</React.Fragment>:<span key={index}>{part}</span>)}</div>;
  const apply=<button type="button" className="settings-apply" disabled={!!preview.error} title={preview.error || '표시된 문구를 적용합니다'} onClick={()=>onApply(preview.detail.trim())}>설정 적용</button>;
