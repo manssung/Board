@@ -3,14 +3,14 @@ import { buildConditionDetail, readConditionValues, splitConditionTemplate } fro
 import '../css/ConditionSettingsPanel.css';
 import EditableConditionPreview from './EditableConditionPreview';
 import useConditionPreview from '../hooks/useConditionPreview';
-import { formatConditionDetail } from '../util/formatConditionDetail';
+import { renderConditionPreview } from '../util/renderConditionPreview';
 export default function TemplateConditionSettings({ condition, onApply, onCancel, compact = false }) {
  const schema=condition.inputSchema;
  const id=useId();
  const [values,setValues]=useState({});
  const [recognized,setRecognized]=useState(false);
  const result=buildConditionDetail(schema,values);
- const generatedText=nextValues=>formatConditionDetail(splitConditionTemplate(schema.template).map((part,index)=>index%2?(nextValues[part]??''):part).join('').replace(/\s+/g,' ').trim());
+ const generatedText=nextValues=>renderConditionPreview(schema.template,nextValues);
  const preview=useConditionPreview(result,generatedText(values));
  const setPreviewText=preview.setText;
  useEffect(()=>{

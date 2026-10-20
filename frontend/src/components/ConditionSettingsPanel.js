@@ -4,7 +4,7 @@ import '../css/ConditionSettingsPanel.css';
 import KBTemplateSettings from './KBTemplateSettings';
 import EditableConditionPreview from './EditableConditionPreview';
 import useConditionPreview from '../hooks/useConditionPreview';
-import { formatConditionDetail } from '../util/formatConditionDetail';
+import { renderConditionPreview } from '../util/renderConditionPreview';
 
 function AmountSettingsPanel({ condition, onApply, onCancel }) {
   const id = useId();
@@ -14,7 +14,7 @@ function AmountSettingsPanel({ condition, onApply, onCancel }) {
   const [error, setError] = useState('');
   const [recognized, setRecognized] = useState(true);
   const result = schema ? buildAmountDetail(schema, mode, values) : {};
-  const generatedText = (nextMode, nextValues) => formatConditionDetail((schema?.modes.find(item => item.id === nextMode)?.template || '').replace(/\((C1|C2|C3|T2)\)/g, (_, key) => nextValues[key] ?? '').replace(/\s+/g, ' ').trim());
+  const generatedText = (nextMode, nextValues) => renderConditionPreview(schema?.modes.find(item => item.id === nextMode)?.template, nextValues);
   const preview = useConditionPreview(result, generatedText(mode, values));
   const setPreviewText = preview.setText;
   useEffect(() => {

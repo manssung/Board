@@ -1,3 +1,4 @@
+const { normalizeIndicatorText, getIndicatorKeys } = require('./indicatorAliases');
 const MAX_CANDIDATES = 180;
 const MIN_CANDIDATES = 90;
 
@@ -17,7 +18,7 @@ const CONCEPTS = [
   { query: ['변동성', '급등', '급락'], terms: ['변동성', '등락률', '상승률', '하락률', '급등', '급락'] },
 ];
 
-const normalize = (value) => String(value || '').toLowerCase().replace(/\s+/g, '');
+const normalize = normalizeIndicatorText;
 
 const getQueryTokens = (query) => String(query || '')
   .toLowerCase()
@@ -51,13 +52,17 @@ function getRecommendationCandidates(query, conditions = []) {
   const normalizedQuery = normalize(query);
   const tokens = getQueryTokens(query);
   const preferBaseBar = prefersBaseBarPriceChange(query);
+  const requestedIndicators = getIndicatorKeys(query);
   const activeConcepts = CONCEPTS.filter(({ query: triggers }) => triggers.some((trigger) => normalizedQuery.includes(trigger)));
 
   if (tokens.length === 0 && activeConcepts.length === 0) return conditions;
 
   const ranked = conditions.map((condition, index) => {
     const text = normalize(`${condition?.type || ''} ${condition?.path || ''} ${condition?.detail || ''}`);
-    let score = 0;
+    const choiceText = (condition?.inputSchema?.fields || []).flatMap(field => (field.options || []).map(option => option.label || option.value)).join(' ');
+    const indicators = getIndicatorKeys([condition?.type, condition?.path, condition?.detail, choiceText].join('|'));
+    const indicatorHits = requestedIndicators.filter(key => indicators.includes(key)).length;
+    let score = indicatorHits * 100;
 
     tokens.forEach((token) => {
       const numeric = /^\d+$/.test(token);
@@ -68,13 +73,13 @@ function getRecommendationCandidates(query, conditions = []) {
       score += hits * 14;
     });
 
-    return { condition, index, score, preferred: preferBaseBar && isBaseBarPriceChange(condition) };
+    return { condition, index, score, preferred: preferBaseBar && isBaseBarPriceChange(condition), indicatorHits };
   });
 
   const matched = ranked.filter((item) => item.preferred || item.score > 0);
   if (matched.length === 0) return conditions;
 
-  matched.sort((a, b) => Number(b.preferred) - Number(a.preferred) || b.score - a.score || a.index - b.index);
+  matched.sort((a, b) => Number(b.preferred) - Number(a.preferred) || b.indicatorHits - a.indicatorHits || b.score - a.score || a.index - b.index);
   const selected = matched.slice(0, MAX_CANDIDATES);
   const selectedIndexes = new Set(selected.map((item) => item.index));
 
