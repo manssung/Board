@@ -47,6 +47,31 @@ afterEach(async () => {
 });
 const requests = (action) => fetch.mock.calls.map(([, options]) => JSON.parse(options.body)).filter((body) => body.action === action);
 
+test('브라우저 저장이 차단되어도 완료 결과를 화면에서 읽을 수 있다', async () => {
+  const storage = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage blocked'); });
+  cacheHandler = body => body.action === 'claim' ? {status:'ready', result} : {results:{}};
+  try {
+    await render();
+    expect(latest.getStatus(inquiries[0])).toBe('ready');
+    expect(latest.getCachedAnalysis(inquiries[0]).result).toEqual(result);
+    expect(latest.getCachedAnalysis({...inquiries[0], query:'변경된 문의'})).toBeNull();
+    expect(props.generateStrategy).not.toHaveBeenCalled();
+  } finally { storage.mockRestore(); }
+});
+
+test('문의 선택 시 공용 결과만 재조회하고 AI는 호출하지 않는다', async () => {
+  props.enabled = false;
+  cacheHandler = body => body.action === 'get_many' ? {results:{'1':result}} : {};
+  await render();
+  let loaded;
+  await act(async () => { loaded = await latest.loadCachedAnalysis(inquiries[0]); });
+  expect(loaded.result).toEqual(result);
+  expect(latest.getCachedAnalysis(inquiries[0]).result).toEqual(result);
+  expect(props.generateStrategy).not.toHaveBeenCalled();
+  expect(requests('claim')).toHaveLength(0);
+  expect(requests('get_many')).toHaveLength(1);
+});
+
 test('한 건 실패해도 다음 문의를 저장하고 실패한 건은 자동 재시도한다', async () => {
   props.generateStrategy.mockRejectedValueOnce(new Error('일시 오류'));
   await render();

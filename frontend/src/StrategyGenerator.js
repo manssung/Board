@@ -24,7 +24,9 @@ import { useUnansweredInquiries } from './hooks/useUnansweredInquiries';
 import { useInboxPreanalysis } from './hooks/useInboxPreanalysis';
 import { searchConditions } from './util/searchConditions';
 import InboxInquiryBrowser from './components/InboxInquiryBrowser';
+import WorkspaceIcon from './components/WorkspaceIcon';
 import './css/WorkspacePolish.css';
+import './css/WorkspaceRefinement.css';
 import { usageGuides } from './data/usageGuides';
 
 
@@ -81,6 +83,9 @@ export default function StrategyGenerator() {
   const { inquiries: inboxInquiries, loading: inboxLoading, error: inboxError, refresh: refreshInbox, lastUpdatedAt: inboxLastUpdatedAt } = useUnansweredInquiries(isInboxPickerOpen && activeTab === 'ai');
   const [inboxAttachmentNotice, setInboxAttachmentNotice] = useState(false);
   const [inboxSourceInquiry, setInboxSourceInquiry] = useState(null);
+  const [isInboxResultLoading, setIsInboxResultLoading] = useState(false);
+  const [inboxResultNotice, setInboxResultNotice] = useState('');
+  const [inboxResultReadRevision, setInboxResultReadRevision] = useState(0);
 
   const [helpTab, setHelpTab] = useState('ai');
   const usageGuide = usageGuides[helpTab];
@@ -130,12 +135,43 @@ export default function StrategyGenerator() {
 
 // ✨ 1. 괄호로 묶을 항목(A, B, C...)을 저장할 상태
   const { allConditions, isLoading, error } = useBrokerData(selectedBroker);
-  const { getStatus: getInboxAnalysisStatus, getCachedAnalysis, getAnalysisDetail, progress: inboxAnalysisProgress, togglePaused: toggleInboxAnalysisPaused, retryFailed: retryInboxAnalysis } = useInboxPreanalysis({
+  const { getStatus: getInboxAnalysisStatus, getCachedAnalysis, loadCachedAnalysis, getAnalysisDetail, progress: inboxAnalysisProgress, togglePaused: toggleInboxAnalysisPaused, retryFailed: retryInboxAnalysis } = useInboxPreanalysis({
     enabled: isInboxPickerOpen && activeTab === 'ai',
     hasLoaded: Boolean(inboxLastUpdatedAt),
     inquiries: inboxInquiries,
     generateStrategy,
   });
+
+  // A selected inquiry may finish in the background after it was first opened.
+  // Read the saved result again without generating a second AI response.
+  useEffect(() => {
+    if (!inboxSourceInquiry?.id || inboxSourceInquiry.hasImageAttachment || isInboxPickerOpen || activeTab !== 'ai' || aiWorkflowPhase !== 'idle' || customerQuery !== inboxSourceInquiry.query) return;
+    let active = true;
+    setIsInboxResultLoading(true);
+    setInboxResultNotice('');
+    const restore = async () => {
+      try {
+        const cached = getCachedAnalysis(inboxSourceInquiry) || await loadCachedAnalysis(inboxSourceInquiry);
+        if (!active) return;
+        setIsInboxResultLoading(false);
+        if (!cached?.result) {
+          setInboxResultNotice('아직 저장된 분석 결과를 확인하지 못했습니다. 목록에서 완료 상태를 확인한 뒤 다시 불러와 주세요.');
+          return;
+        }
+        const drafts = prepareAiDrafts(cached.result.conditions || []);
+        const summary = {request: inboxSourceInquiry.query, count: drafts.length, coverage: cached.result.coverage || []};
+        if (drafts.length) setAiRecommendations(drafts, summary);
+        else setNoAiResults(summary);
+      } catch {
+        if (active) {
+          setIsInboxResultLoading(false);
+          setInboxResultNotice('저장된 분석 결과를 불러오지 못했습니다. 다시 불러오기를 눌러 주세요.');
+        }
+      }
+    };
+    restore();
+    return () => { active = false; };
+  }, [inboxSourceInquiry, isInboxPickerOpen, activeTab, aiWorkflowPhase, customerQuery, getCachedAnalysis, loadCachedAnalysis, setAiRecommendations, setNoAiResults, inboxResultReadRevision]);
 
   useEffect(() => { //증권사 데이터 불러오기
   const shouldKeepImportedInquiry = isImportingInboxInquiryRef.current;
@@ -264,7 +300,7 @@ const runAiGeneration = async () => {
     isImportingInboxInquiryRef.current = broker !== selectedBroker;
     setSelectedBroker(broker);
     setCustomerQuery(query);
-    setInboxSourceInquiry({ id, broker, title, author, receivedAt, query, isFollowUp });
+    setInboxSourceInquiry({ id, broker, title, author, receivedAt, query, isFollowUp, hasImageAttachment });
     setInboxAttachmentNotice(Boolean(hasImageAttachment));
     if (cached?.result) {
       const cachedDrafts = prepareAiDrafts(cached.result.conditions || []);
@@ -400,10 +436,13 @@ const runAiGeneration = async () => {
 <div className="container">
       <div className="card">
         <header className="app-intro">
-          <div>
-            <p className="app-eyebrow">AI 전략 Q&amp;A · 업무용</p>
+          <div className="app-brand">
+            <span className="app-brand-mark"><WorkspaceIcon name="workspace" /></span>
+            <div className="app-brand-copy">
+            <p className="app-eyebrow">AI 전략 Q&amp;A · 담당자용 업무 도구</p>
             <h1>고객 문의 조건식 작성</h1>
             <p className="app-description">문의 내용을 입력하면 조건 후보를 제안합니다. 검토 후 적용해 주세요.</p>
+            </div>
           </div>
           <div className="app-header-actions">
             <button
@@ -415,7 +454,7 @@ const runAiGeneration = async () => {
             >
               사용 방법
             </button>
-            <div className={`app-status ${selectedBroker || (activeTab === 'ai' && isInboxPickerOpen) ? 'ready' : 'pending'}`}>{activeTab === 'ai' && isInboxPickerOpen ? '전체 증권사 미답변 현황' : selectedBroker ? `${selectedBroker} 조건 데이터 준비됨` : '증권사를 선택해 주세요'}</div>
+            <div className={`app-status ${(selectedBroker && !isLoading && !error) || (activeTab === 'ai' && isInboxPickerOpen) ? 'ready' : 'pending'}`}>{activeTab === 'ai' && isInboxPickerOpen ? '전체 증권사 미답변 현황' : selectedBroker ? isLoading ? `${selectedBroker} 조건 불러오는 중` : error ? `${selectedBroker} 조건 불러오기 실패` : `${selectedBroker} 조건 데이터 준비됨` : '증권사를 선택해 주세요'}</div>
             {isHelpOpen && (
               <div className="usage-help-modal-backdrop" onMouseDown={() => setIsHelpOpen(false)}>
                 <section id="usage-help-popover" className="usage-help-modal" role="dialog" aria-modal="true" aria-label="사용 방법" onMouseDown={(event) => event.stopPropagation()}>
@@ -480,8 +519,8 @@ const runAiGeneration = async () => {
           <div className={`top-panel ${activeTab === 'ai' ? 'ai-workflow-layout' : 'manual-editor-layout'}`}>
             <div id="left-panel" className={`panel ${activeTab === 'ai' ? 'ai-request-panel' : ''}`}>
               <div className="tabs-container">
-                <button className={`tab-button ${activeTab === 'manual' ? 'active' : ''}`} onClick={() => setActiveTab('manual')}>조건식 편집</button>
-                <button className={`tab-button ${activeTab === 'ai' ? 'active' : ''}`} onClick={handleOpenAiTab}>AI 추천</button>
+                <button className={`tab-button ${activeTab === 'manual' ? 'active' : ''}`} onClick={() => setActiveTab('manual')}><WorkspaceIcon name="edit" />조건식 편집</button>
+                <button className={`tab-button ${activeTab === 'ai' ? 'active' : ''}`} onClick={handleOpenAiTab}><WorkspaceIcon name="spark" />AI 추천</button>
               </div>
               
               {!(activeTab === 'ai' && isInboxPickerOpen) && (
@@ -542,12 +581,13 @@ const runAiGeneration = async () => {
                         <ConditionSearch search={search} onSearch={setSearch} />
                       </div>
                     </div>
-                    <ConditionList conditions={filteredConditions} onConditionClick={handleConditionClick} isSearching={Boolean(search.trim())} />
+                    <ConditionList conditions={filteredConditions} onConditionClick={handleConditionClick} isSearching={Boolean(search.trim())} loading={isLoading} error={error} hasBroker={Boolean(selectedBroker)} />
                   </div>
                 )}
                 {activeTab === 'ai' && isInboxPickerOpen && (
                   <InboxInquiryBrowser
                     inquiries={inboxInquiries}
+                    selectedInquiry={inboxSourceInquiry}
                     loading={inboxLoading}
                     error={inboxError}
                     lastUpdatedAt={inboxLastUpdatedAt}
@@ -572,10 +612,13 @@ const runAiGeneration = async () => {
                       </div>
                       <span className="recommendation-catalog-status">{selectedBroker ? `${selectedBroker} · ${allConditions.length.toLocaleString()}개 조건` : '증권사 선택 필요'}</span>
                     </div>
+                    <div className="ai-inquiry-toolbar">
                     <div className="board-inquiry-import">
                       <button type="button" onClick={() => setIsInboxPickerOpen(true)}>미응답 문의 선택 </button>
                     </div>
                     <button type="button" className="ai-clear-query-button" onClick={() => { setCustomerQuery(''); setInboxAttachmentNotice(false); setInboxSourceInquiry(null); }} disabled={!customerQuery}>문의 지우기</button>
+                    </div>
+                    {inboxSourceInquiry && <div className="active-inquiry-label" aria-label="현재 작업 중인 문의"><span>현재 문의</span><strong title={inboxSourceInquiry.title}>{inboxSourceInquiry.title}</strong><small>{inboxSourceInquiry.broker} · #{inboxSourceInquiry.id}</small></div>}
                     {inboxAttachmentNotice && <div className="inbox-attachment-notice"><b>첨부파일이 있는 문의입니다.</b> <br/>첨부파일 내용은 자동 추천에 포함되지 않으므로, 답변 전 게시판 원글의 첨부파일을 확인해 주세요.</div>}
                     {ENABLE_IMAGE_ATTACHMENT && (
                       <>
@@ -649,6 +692,20 @@ const runAiGeneration = async () => {
                 </div>
               </div>
               <div className={`panel-content ${activeTab === 'manual' ? 'manual-panel-content' : ''}`}>
+                {activeTab === 'ai' && aiWorkflowPhase === 'idle' && !isInboxPickerOpen && inboxSourceInquiry?.id && !inboxSourceInquiry.hasImageAttachment && customerQuery === inboxSourceInquiry.query ? (
+                  <div className="inbox-result-state" aria-live="polite">
+                    <WorkspaceEmptyState className="ai-empty-state" icon={isInboxResultLoading ? '⋯' : '!'} title={isInboxResultLoading ? '저장된 분석 결과를 불러오고 있습니다.' : '분석 결과 확인이 필요합니다.'} description={isInboxResultLoading ? '새로 분석하지 않고 저장된 추천과 검토 의견을 확인합니다.' : inboxResultNotice} />
+                    {!isInboxResultLoading && <button type="button" className="review-manual-button" onClick={() => setInboxResultReadRevision(value => value + 1)}>저장 결과 다시 불러오기</button>}
+                  </div>
+                ) : activeTab === 'ai' && aiWorkflowPhase === 'idle' && (
+                  <section className="workspace-start" aria-label="전략 초안 안내">
+                    <div className="workspace-start-symbol"><WorkspaceIcon name="draft" /></div>
+                    <h3>{isInboxPickerOpen ? '검토할 문의를 선택해 주세요' : '문의에 맞는 조건을 찾아드립니다'}</h3>
+                    <p>{isInboxPickerOpen ? '왼쪽에서 문의를 선택하면 저장된 추천 조건과\nAI 검토 의견을 확인할 수 있습니다.' : '증권사를 선택하고 고객 문의를 입력한 뒤\n조건 추천 받기를 눌러 주세요.'}</p>
+                    <ol className="workspace-start-flow"><li><span>01</span>문의 확인</li><li><span>02</span>추천 검토</li><li><span>03</span>조건 편집</li></ol>
+                    <div className="workspace-start-note">조건의 적합성과 최종 답변은 담당자가 검토합니다.</div>
+                  </section>
+                )}
                 {lastAiResult?.count > 0 && <AiCoverageReview key={activeTab} coverage={lastAiResult.coverage || []} collapsible={activeTab === 'manual'} />}
                 {activeTab === 'ai' && aiWorkflowPhase === 'loading' && (
                   <WorkspaceEmptyState className="ai-empty-state ai-loading-state" icon="⋯" title="조건을 분석하고 있습니다." description="증권사 조건 목록과 고객 문의를 비교하고 있습니다." />

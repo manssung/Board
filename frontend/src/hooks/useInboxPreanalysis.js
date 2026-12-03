@@ -20,6 +20,8 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
   const runRef = useRef(Promise.resolve());
   const remoteVerifiedRef = useRef(new Set());
   const pendingResultsRef = useRef(new Map());
+  // Rendering must not depend on localStorage accepting a write.
+  const availableResultsRef = useRef(new Map());
   const failuresRef = useRef(new Map());
   const retryAfterRef = useRef(new Map());
   const quotaRetryAtRef = useRef(0);
@@ -37,6 +39,8 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
     let active = true;
     let pollTimer;
     try { cleanupInboxAnalyses(inquiries); } catch (error) { console.warn(error.message); }
+    const activeKeys = new Set(inquiries.map(inquiry => `${inquiry.id}:${inquiryFingerprint(inquiry)}`));
+    for (const key of availableResultsRef.current.keys()) if (!activeKeys.has(key)) availableResultsRef.current.delete(key);
     const next = {};
     inquiries.forEach((inquiry) => {
       if (inquiry.hasImageAttachment) next[`${inquiry.id}:${inquiryFingerprint(inquiry)}`] = 'attachment';
@@ -65,6 +69,7 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
               const key = `${inquiry.id}:${inquiryFingerprint(inquiry)}`;
               remoteVerifiedRef.current.add(key);
               pendingResultsRef.current.delete(key);
+              availableResultsRef.current.set(key, {result, savedAt: Date.now()});
               try { writeInboxAnalysis(inquiry, result); } catch (error) { console.warn(error.message); }
               hydratedStatuses[key] = getResultStatus(result);
             });
@@ -107,6 +112,7 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
             if (claim.status === 'ready') {
               remoteVerifiedRef.current.add(key);
               pendingResultsRef.current.delete(key);
+              availableResultsRef.current.set(key, {result: claim.result, savedAt: Date.now()});
               try { writeInboxAnalysis(inquiry, claim.result); } catch (error) { console.warn(error.message); }
               setStatus(inquiry, getResultStatus(claim.result));
               continue;
@@ -141,6 +147,7 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
             }
             // Retain generated results even when the effect was replaced or storage fails.
             pendingResultsRef.current.set(key, result);
+            availableResultsRef.current.set(key, {result, savedAt: Date.now()});
             try { writeInboxAnalysis(inquiry, result); } catch (error) { console.warn(error.message); }
             if (!active) continue;
             setStatus(inquiry, 'storing');
@@ -192,7 +199,7 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
     if (!supportsBroker(inquiry.broker)) return 'unsupported';
     const key = `${inquiry.id}:${inquiryFingerprint(inquiry)}`;
     const status = statuses[key];
-    const cached = readInboxAnalysis(inquiry);
+    const cached = readInboxAnalysis(inquiry) || availableResultsRef.current.get(key);
     if (remoteVerifiedRef.current.has(key)) return cached ? getResultStatus(cached.result) : ['ready', 'needs_confirmation', 'no_result'].includes(status) ? status : 'ready';
     if (['loading_conditions', 'analyzing', 'storing'].includes(status)) return status;
     if (pendingResultsRef.current.has(key) || cached) return 'save_pending';
@@ -223,8 +230,25 @@ export function useInboxPreanalysis({ enabled, hasLoaded, inquiries, generateStr
   const progress = { ...counts, phase, paused, currentInquiry, quotaWait, lastCompletedAt: Math.max(0, ...Object.values(completionTimes)) || null };
 
   const getCachedAnalysis = useCallback((inquiry) => (
-    inquiry?.hasImageAttachment ? null : readInboxAnalysis(inquiry)
-  ), []);
+    !inquiry || inquiry.hasImageAttachment ? null : readInboxAnalysis(inquiry) || availableResultsRef.current.get(`${inquiry.id}:${inquiryFingerprint(inquiry)}`) || null
+  ), [statuses]);
 
-  return { getStatus, getCachedAnalysis, getAnalysisDetail, progress, togglePaused: () => setPaused((value) => !value), retryFailed };
+  const loadCachedAnalysis = useCallback(async (inquiry) => {
+    if (!inquiry?.id || inquiry.hasImageAttachment) return null;
+    const cached = getCachedAnalysis(inquiry);
+    if (cached?.result) return cached;
+    const fingerprint = inquiryFingerprint(inquiry);
+    const shared = await cacheRequest({action: 'get_many', inquiries: [{id: inquiry.id, fingerprint}]});
+    const result = shared.results?.[String(inquiry.id)];
+    if (!result) return null;
+    const saved = {result, savedAt: Date.now()};
+    const key = `${inquiry.id}:${fingerprint}`;
+    availableResultsRef.current.set(key, saved);
+    remoteVerifiedRef.current.add(key);
+    try { writeInboxAnalysis(inquiry, result); } catch (error) { console.warn(error.message); }
+    setStatus(inquiry, getResultStatus(result));
+    return saved;
+  }, [getCachedAnalysis, setStatus]);
+
+  return { getStatus, getCachedAnalysis, loadCachedAnalysis, getAnalysisDetail, progress, togglePaused: () => setPaused((value) => !value), retryFailed };
 }

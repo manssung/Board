@@ -42,7 +42,7 @@ test('빈 원본으로 조건을 만들어내지 않는다', () => {
 test('프롬프트와 응답 스키마가 원본 숫자 슬롯 및 관련 후보 추천을 요구한다', () => {
   const prompt = buildPrompt('거래대금', source, '신한증권');
   expect(prompt).toContain('기본 숫자 슬롯:["10","50"]');
-  expect(prompt).toContain('같은 지표의 근접 후보는 설정이 달라도');
+  expect(prompt).toContain('같은 의미의 조건이 있고 설정값만 미확정이면');
   expect(responseSchema.properties.matches.items.required).toContain('numericValues');
 });
 

@@ -1,0 +1,336 @@
+/* Visual trial: existing workflows and editing behavior are preserved.
+   Remove this import from StrategyGenerator to disable this presentation layer. */
+.container { padding: 18px 18px 28px; background: #edf1f6; }
+.container > .card {
+  --primary-color: #285cce;
+  --medium-gray: #dfe5ef;
+  --text-color: #253650;
+  --ui-ink: #243650;
+  --ui-muted: #63748b;
+  --ui-line: #e1e7f0;
+  --ui-soft: #f5f7fb;
+  width: 100%; max-width: 1440px; box-sizing: border-box; padding: 0;
+  border: 1px solid #d8e0ec; border-radius: 14px; background: #f3f6fa;
+  color: var(--ui-ink); box-shadow: 0 12px 42px #22385a12;
+  -webkit-font-smoothing: antialiased;
+}
+.card .workspace-icon { display: inline-block; flex: 0 0 auto; vertical-align: middle; }
+
+/* The brand bar and workspace have distinct, consistent visual roles. */
+.card .app-intro {
+  position: relative; margin: 0; padding: 18px 24px;
+  border: 0; border-bottom: 3px solid #376dda; border-radius: 13px 13px 0 0;
+  align-items: center; gap: 24px; background: #172b49;
+}
+.card .app-brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.card .app-brand-mark {
+  display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center;
+  border: 1px solid #49617f; border-radius: 11px; color: #d7e6ff; background: #243e60;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+.card .app-brand-mark .workspace-icon { width: 22px; height: 22px; }
+.card .app-brand-copy { min-width: 0; }
+.card .app-eyebrow { margin: 0 0 7px; color: #a9c0e2; font-size: 11px; letter-spacing: .07em; font-weight: 550; }
+.card .app-eyebrow::before { content: none; }
+.card .app-intro h1 { margin: 0; color: #f7faff; font-size: clamp(22px, 2vw, 25px); font-weight: 700; line-height: 1.3; letter-spacing: -.04em; }
+.card .app-description { margin: 6px 0 0; color: #b6c7df; font-size: 12px; line-height: 1.7; }
+.card .app-header-actions { gap: 10px; }
+.card .usage-help-button { min-height: 34px; padding: 8px 12px; color: #dce7f8; border: 1px solid #526580; border-radius: 6px; background: #ffffff08; font-size: 11px; font-weight: 500; }
+.card .usage-help-button:hover { background: #ffffff12; border-color: #8ba2c0; color: #fff; }
+.card .app-status { padding: 8px 12px; margin: 0; border: 1px solid #385371; border-radius: 6px; background: #203954; color: #d0deef; font-size: 11px; white-space: normal; }
+.card .app-status::before { flex: 0 0 6px; width: 6px; height: 6px; background: #71c8a3; box-shadow: none; }
+.card .app-status.pending::before { background: #91a6c2; box-shadow: none; }
+.card .main-content { padding: 16px; gap: 14px; }
+.card .top-panel { margin: 0; gap: 14px; }
+@media (min-width: 1025px) {
+  .card .ai-workflow-layout #left-panel { flex: 2; }
+  .card .ai-workflow-layout #right-panel { flex: 3; }
+}
+.card .panel, .card .bottom-panel {
+  padding: 16px; border: 1px solid #dfe6f0; border-radius: 10px;
+  background: #fff; box-shadow: 0 2px 4px #21385c05;
+}
+.card .panel-header { padding-bottom: 13px; margin-bottom: 13px; border-color: #e7ecf4; gap: 10px; }
+.card .ai-results-title { gap: 12px; }
+.card .ai-results-title h3, .card .ai-workflow-heading h3 { color: #223755; font-size: 16px; font-weight: 700; letter-spacing: -.035em; }
+.card .ai-results-title p, .card .ai-workflow-heading p { color: #687b95; font-size: 12px; line-height: 1.7; margin-top: 6px; }
+.card .recommendation-kicker { color: #7a8ba2; font-size: 10px; letter-spacing: .1em; font-weight: 600; }
+.card .recommendation-step-number, .card .ai-workflow-icon, .card .ment-section-icon {
+  display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center;
+  border-radius: 7px; background: #eef3fb; color: #40649c; font-size: 12px; box-shadow: none;
+}
+.card .recommendation-catalog-status { color: #526b90; background: #f3f6fb; border: 1px solid #e2e8f2; border-radius: 5px; padding: 5px 8px; font-size: 11px; font-weight: 550; }
+
+/* Navigation retains the two existing tabs, with a clear selected state. */
+.card .tabs-container { margin-bottom: 16px; padding: 3px; gap: 4px; border: 1px solid #e2e8f1; border-radius: 8px; background: #eef2f8; box-shadow: none; }
+.card .tab-button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 7px 10px; color: #627693; font-size: 13px; font-weight: 600; border: 0; border-radius: 5px; }
+.card .tab-button .workspace-icon { width: 16px; height: 16px; }
+.card .tab-button.active { color: #fff; background: #233d61; box-shadow: 0 2px 5px #20385a1a; }
+.card .tab-button:not(.active):hover { color: #2f4c75; background: #e3eaf4; }
+.card :is(button, input, select, textarea) { font-family: var(--font-ui); }
+.card :is(button, select, textarea, input):focus-visible { outline: 2px solid #487cce; outline-offset: 3px; }
+.card button:disabled { opacity: .42; cursor: default; box-shadow: none; }
+.card :is(.reset-button, .undo-button, .board-inquiry-import > button,
+ .board-inquiry-browser-head button, .board-queue-list-head button, .inbox-analysis-controls button,
+ .settings-footer button, .settings-open-button, .strategy-add-button) {
+  min-height: 31px; padding: 6px 10px; border: 1px solid #dce4ef; border-radius: 5px;
+  background: #fff; color: #586f91; font-size: 11px; font-weight: 550; box-shadow: none;
+}
+.card :is(.reset-button, .undo-button, .board-inquiry-import > button,
+ .board-inquiry-browser-head button, .board-queue-list-head button, .inbox-analysis-controls button,
+ .settings-open-button, .strategy-add-button):hover:not(:disabled) { color: #285cae; border-color: #a8c0e4; background: #f4f8ff; }
+.card :is(.ai-primary-button, .ai-draft-actions > button, .draft-apply-button,
+ .settings-heading-actions .settings-apply, .settings-footer .settings-apply, .copy-button) {
+  color: #fff; background: #285cce; border-color: #285cce; border-radius: 5px; font-weight: 600;
+  box-shadow: 0 2px 4px #174ca31a;
+}
+.card :is(.ai-primary-button, .ai-draft-actions > button, .draft-apply-button,
+ .settings-heading-actions .settings-apply, .settings-footer .settings-apply, .copy-button):hover:not(:disabled) { color: #fff; background: #204faa; border-color: #204faa; transform: none; }
+.card :is(.workspace-select, .condition-search-container input, .ai-query-input) { border-color: #d7e1ef; border-radius: 6px; color: #324d70; background-color: #fff; box-shadow: 0 1px 2px #21395c04; }
+.card #left-panel .workspace-select { color: #425d81; font-size: 12px; font-weight: 600; }
+.card .condition-search-container input { font-size: 12px; }
+.card .ai-query-input { padding: 16px; line-height: 1.85; font-size: 14px; background: #fafbfd; }
+.card :is(input, textarea)::placeholder { color: #8291a8; opacity: 1; }
+.card .ai-example-area, .card .ai-keyboard-hint { color: #6c7e96; font-size: 11px; }
+.card .ai-example-chips button { border-radius: 5px; color: #5d7292; border-color: #dfe7f2; background: #f7f9fc; font-size: 11px; }
+
+/* Inbox: title and processing status have separate lines and visual roles. */
+.card .board-inquiry-browser-head { padding: 0 0 12px; gap: 12px; border-bottom-color: #e5ebf3; }
+.card .board-inquiry-browser-head > div > span { color: #7990af; font-size: 10px; font-weight: 600; letter-spacing: .12em; }
+.card .board-inquiry-browser-head h3 { margin: 5px 0; color: #263e61; font-size: 16px; font-weight: 700; letter-spacing: -.04em; }
+.card .board-inquiry-browser-head p { color: #6b7f9b; font-size: 12px; line-height: 1.7; }
+.card .board-inquiry-browser-head button { align-self: center; margin-top: 0; }
+.card .board-queue-summary { padding: 11px 0; gap: 12px; flex-wrap: wrap; color: #6e809b; font-size: 11px; }
+.card .board-queue-summary span:first-child { padding-right: 14px; border-right: 1px solid #e1e8f2; }
+.card .board-queue-summary b { color: #294e86; font-size: 18px; font-weight: 650; letter-spacing: -.03em; }
+.card .inbox-analysis-progress { padding: 12px; border: 1px solid #dfe7f2; border-radius: 7px; background: #f6f8fc; }
+.card .inbox-analysis-progress-head strong { color: #3b567d; font-size: 12px; font-weight: 650; }
+.card .inbox-analysis-progress-head > div > span { color: #5f728d; font-size: 11px; }
+.card .inbox-analysis-metrics { gap: 0; border: 0; border-radius: 0; margin: 12px 0 10px; background: transparent; }
+.card .inbox-analysis-metrics > div { border: 0; border-right: 1px solid #dce5f1; border-radius: 0; background: transparent; padding: 1px 12px; gap: 5px; }
+.card .inbox-analysis-metrics > div:first-child { padding-left: 0; }
+.card .inbox-analysis-metrics > div:last-child { border-right: 0; padding-right: 0; }
+.card .inbox-analysis-metrics b { font-size: 21px; font-weight: 600; letter-spacing: -.05em; }
+.card .inbox-analysis-metrics :is(span, b small) { color: #687d9a; font-size: 11px; letter-spacing: 0; }
+.card .inbox-analysis-meter-row > span { font-size: 11px; color: #657f9f; }
+.card .inbox-analysis-note { font-size: 11px; line-height: 1.7; color: #5b6e88; }
+.card .inbox-analysis-scope { margin: 8px 0 0; font-size: 11px; color: #5e718b; line-height: 1.75; }
+.card .inbox-analysis-limit { margin: 9px 0 0; color: #4b607e; font-size: 11px; line-height: 1.7; font-weight: 600; }
+.card .inbox-analysis-limit span { color: #5f728e; font-weight: 400; }
+.card .inbox-analysis-guide { margin-top: 9px; padding-top: 8px; border-top: 1px solid #e0e7f1; }
+.card .inbox-analysis-guide > summary { width: fit-content; color: #4d668b; font-size: 11px; font-weight: 550; cursor: pointer; }
+.card .inbox-analysis-guide > summary:hover { color: #285caa; }
+.card .inbox-analysis-guide > summary:focus-visible { outline: 2px solid #487cce; outline-offset: 3px; border-radius: 3px; }
+.card .board-queue-layout { flex: 0 0 auto; height: auto; border: 1px solid #e0e7f1; border-radius: 7px; }
+.card .board-queue-brokers { padding: 8px; border-right-color: #e1e8f2; background: #f7f9fc; }
+.card .board-queue-brokers button { padding: 11px 9px; margin-bottom: 4px; border-radius: 5px; color: #687c9b; font-size: 12px; font-weight: 550; }
+.card .board-queue-brokers button:hover { background: #eaf0f9; }
+.card .board-queue-brokers button.active { color: #fff; background: #284469; box-shadow: 0 2px 3px #17375612; }
+.card .board-queue-brokers button b { color: #7489a6; background: #e8eef7; font-size: 10px; font-weight: 600; }
+.card .board-queue-brokers button.active b { color: #e3eeff; background: #ffffff20; }
+.card .board-queue-list-head { flex-shrink: 0; min-height: 40px; padding: 6px 12px; gap: 6px 8px; flex-wrap: wrap; border-color: #e7edf5; background: #fcfdff; }
+.card .board-queue-list-head > strong { color: #405a7f; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.card .board-queue-count { color: #3562a8; font-size: 12px; }
+.card .board-queue-list-actions { flex-shrink: 0; gap: 5px; }
+.card .board-queue-list-head button { min-height: 27px; padding: 4px 7px; font-size: 10px; white-space: nowrap; }
+.card .board-inquiry-browser-list > button { flex-shrink: 0; position: relative; padding: 10px 28px 10px 14px; border-bottom-color: #e7edf5; transition: background .15s ease; }
+.card .board-inquiry-browser-list { flex: 0 0 auto; max-height: none; overflow-y: visible; }
+.card .board-inquiry-browser-list > button:hover { background: #f6f9ff; box-shadow: inset 3px 0 #7b9bc9; }
+.card .board-inquiry-browser-list .board-inquiry-meta { gap: 7px; flex-wrap: wrap; }
+.card .board-inquiry-meta em { color: #446da8; font-size: 11px; font-weight: 650; }
+.card .board-inquiry-meta small { color: #5e7089; font-size: 11px; }
+.card .board-inquiry-browser-list .board-inquiry-meta { flex-wrap: nowrap; }
+.card .board-inquiry-meta em { flex: 0 0 auto; }
+.card .board-inquiry-browser-list .board-inquiry-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin: 5px 0; }
+.card .board-inquiry-browser-list .board-inquiry-title { flex: 0 1 auto; min-width: 0; max-width: 100%; margin: 0; color: #2b4264; font-size: 13px; font-weight: 650; line-height: 1.65; }
+.card .board-inquiry-browser-list .board-inquiry-badges { display: inline-flex; flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; margin: 0; }
+.card .board-inquiry-badges mark { display: inline-block; padding: 3px 6px; border-radius: 4px; color: #806328; background: #fcf3df; font-size: 10px; font-weight: 550; line-height: 1.3; }
+.card .board-inquiry-badges mark.attachment { color: #72849e; background: #f0f3f8; }
+.card .board-inquiry-badges mark.attachment.present { color: #866325; background: #fcf3de; }
+.card .board-inquiry-badges mark.analysis-status { color: #687d9a; background: #edf2f8; }
+.card .board-inquiry-badges mark.analysis-status:is(.ready, .needs_confirmation) { color: #28745a; background: #eaf5ef; }
+.card .board-inquiry-badges mark.analysis-status.analyzing { color: #2b60b3; background: #eaf1ff; }
+.card .board-inquiry-badges mark.analysis-status:is(.no_result, .attachment, .save_pending, .limit_reached) { color: #8b6932; background: #faf2e4; }
+.card .board-inquiry-badges mark.analysis-status.failed { color: #9c5260; background: #faedf0; }
+.card .board-inquiry-browser-list p { color: #5e7595; font-size: 12px; line-height: 1.7; -webkit-line-clamp: 1; }
+.card .board-inquiry-browser-list .board-inquiry-open { position: absolute; right: 10px; top: 32px; color: #9aadc7; }
+.card .board-inquiry-open .workspace-icon { width: 14px; height: 14px; }
+.card .board-inquiry-browser-list > button:hover .board-inquiry-open { color: #3569b3; }
+.card .board-inquiry-browser-list > .board-inquiry-row.is-selected { background: #edf3ff; box-shadow: inset 3px 0 #3568bc; }
+.card .inquiry-selected-label { flex: 0 0 auto; padding: 1px 5px; border: 1px solid #cad9f0; border-radius: 3px; color: #315c9d; background: #fff; font-size: 10px; font-weight: 600; }
+.card .active-inquiry-label { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; margin: 0 0 10px; padding: 8px 10px; border: 1px solid #dce6f5; border-left: 3px solid #6c92c9; border-radius: 5px; background: #f4f7fc; }
+.card .active-inquiry-label > span { color: #4e688a; font-size: 10px; font-weight: 600; }
+.card .active-inquiry-label strong { flex: 1 1 120px; min-width: 0; overflow: hidden; color: #355276; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.card .active-inquiry-label small { color: #5f718b; font-size: 10px; }
+.card .ai-inquiry-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.card .ai-inquiry-toolbar .board-inquiry-import { margin: 0; }
+.card .ai-workflow .ai-inquiry-toolbar .ai-clear-query-button { position: static; top: auto; right: auto; align-self: auto; margin: 0; }
+.card .inbox-result-state .review-manual-button { margin-top: 12px; }
+.card .board-queue-pagination { background: #fbfcfe; padding: 12px; gap: 5px; }
+.card .board-queue-pagination button { min-height: 27px; min-width: 27px; color: #657c9c; border-color: #dfe7f2; border-radius: 4px; font-size: 11px; font-weight: 550; }
+.card .board-queue-pagination button.active { color: #fff; background: #2b527e; border-color: #2b527e; }
+
+/* A useful resting state replaces the blank draft panel. */
+.card .workspace-start { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 50px 18px 35px; color: #5d7698; }
+.card .workspace-start-symbol { display: grid; width: 72px; height: 72px; margin-bottom: 25px; place-items: center; border: 1px solid #e1e9f4; border-radius: 18px; background: #f3f7fc; box-shadow: 0 6px 15px #1e456408, inset 0 2px 0 #fff; color: #6887b4; transform: rotate(-5deg); }
+.card .workspace-start-symbol .workspace-icon { width: 33px; height: 33px; transform: rotate(5deg); }
+.card .workspace-start h3 { margin: 0 0 10px; color: #3d567b; font-size: 18px; font-weight: 650; letter-spacing: -.03em; }
+.card .workspace-start p { max-width: 360px; margin: 0; color: #697f9f; font-size: 13px; line-height: 1.9; white-space: pre-line; }
+.card .workspace-start-flow { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; list-style: none; padding: 23px 0; margin: 22px 0 0; border-top: 1px solid #eaf0f7; }
+.card .workspace-start-flow li { display: flex; align-items: center; gap: 6px; color: #657f9f; font-size: 12px; }
+.card .workspace-start-flow li span { font-size: 10px; color: #9aaac0; font-variant-numeric: tabular-nums; }
+.card .workspace-start-note { margin-top: 5px; color: #899bb3; font-size: 11px; line-height: 1.7; }
+
+/* Recommendation and manual editing share the same component vocabulary. */
+.card .ai-draft-actions { padding: 2px 0 17px; gap: 12px; }
+.card .ai-draft-actions > span b { color: #3b5579; font-size: 13px; font-weight: 650; }
+.card .ai-draft-actions > span small { color: #768ba7; font-size: 11px; line-height: 1.7; }
+.card .ai-draft-actions button { min-height: 32px; font-size: 12px; }
+.card .ai-draft-review-row { margin-top: 10px; padding: 18px 13px; gap: 12px; border: 1px solid #e1e8f3; border-radius: 7px; align-items: start; background: #fff; box-shadow: 0 2px 3px #1e466407; }
+.card .ai-draft-review-row:hover { border-color: #b9cde9; background: #fbfdff; }
+.card .ai-draft-review-row.needs-confirmation { background: #fffdfa; border-color: #ecdfc9; }
+.card .ai-draft-review-status { padding: 4px 6px; border-radius: 4px; color: #466fae; background: #edf3fe; font-size: 10px; font-weight: 600; }
+.card .ai-draft-review-copy strong { color: #607c9f; font-size: 11px; font-weight: 550; line-height: 1.7; white-space: normal; }
+.card .ai-draft-review-copy p { color: #294669; font-size: 14px; font-weight: 600; line-height: 1.8; margin-top: 8px; }
+.card .ai-draft-review-copy small { color: #647c9e; font-size: 12px; line-height: 1.8; margin-top: 9px; }
+.card .ai-draft-review-copy em { font-size: 11px; line-height: 1.7; }
+.card .ai-draft-review-row .ai-draft-card-actions { gap: 5px; }
+.card .draft-discard-button { border-color: #e0e7f1; color: #7188a7; background: #fff; border-radius: 5px; }
+.card .ai-empty-state, .card .manual-empty-state { background: #fafcfe; border: 1px solid #e7edf5; border-radius: 8px; }
+.card .ai-empty-state p, .card .manual-empty-state p { color: #768ca9; line-height: 1.8; font-size: 12px; }
+.card .ai-no-result-reasons { padding: 20px; border: 1px solid #dfe7f3; border-radius: 8px; background: #f6f9fd; }
+.card .ai-no-result-reasons h4 { color: #3f6089; font-size: 14px; }
+.card .ai-no-result-reasons p { color: #617c9f; line-height: 1.9; }
+.card .ai-coverage-review { background: #fffaf2; border-color: #e9dcc5; border-radius: 7px; }
+.card .source-inquiry-context { padding: 15px 17px; background: #f5f8fc; border: 1px solid #dfe8f4; border-left: 3px solid #9bb5da; border-radius: 7px; }
+.card .source-inquiry-label { color: #5c7ca7; font-size: 11px; font-weight: 600; }
+.card .source-inquiry-context > p { color: #466588; font-size: 13px; line-height: 1.9; }
+.card .source-inquiry-context > strong { color: #516d94; font-size: 12px; }
+.card .strategy-switcher { padding: 8px; margin: 0 0 15px; border: 1px solid #e2e9f3; border-radius: 6px; background: #f7f9fc; }
+.card .strategy-switcher-button { border-radius: 4px; color: #6b80a0; font-size: 11px; }
+.card .strategy-switcher-button.active { color: #2b527f; border-color: #b8cde8; background: #e9f0fb; box-shadow: none; }
+.card .manual-condition-toolbar { padding-bottom: 13px; border-color: #e6edf6; }
+.card .condition-list { padding: 5px 6px; border: 1px solid #e5ebf4; border-radius: 6px; background: #fafbfd; }
+.card .condition-folder { border-color: #e6ecf5; }
+.card .condition-folder-button { padding: 13px 8px; }
+.card .condition-folder-button strong { color: #466080; font-size: 12px; font-weight: 650; }
+.card .condition-folder.open > .condition-folder-button { background: #eaf0f9; border-radius: 4px; }
+.card .condition-folder-arrow { width: 19px; height: 19px; border-radius: 4px; border-color: #dce5f2; color: #7893b6; }
+.card .condition-folder-items { margin-left: 21px; border-left-color: #dce5f2; }
+.card .condition-item { padding: 11px 9px 11px 12px; }
+.card .condition-name { color: #516e92; font-size: 12px; font-weight: 550; }
+.card .condition-category { color: #8a9cb6; font-size: 11px; }
+.card .condition-item:hover { background: #eaf1fc; }
+.card .add-icon { opacity: .9; color: #6684af; border-color: #d4dfef; border-radius: 4px; background: #fff; }
+.card .selected-conditions-list { padding: 2px; }
+.card #right-panel .inline-condition-row { padding: 14px 12px; margin-bottom: 8px; border: 1px solid #e1e8f2; border-radius: 7px; background: #fff; gap: 9px; box-shadow: 0 1px 2px #22446804; }
+.card #right-panel .inline-condition-row:hover { background: #fafcff; border-color: #c2d3ea; }
+.card #right-panel .inline-condition-row .compact-condition-name { color: #35567e; font-size: 13px; font-weight: 650; }
+.card .compact-condition-path { color: #5f728d; font-size: 11px; line-height: 1.6; }
+.card .condition-row-letter { color: #466da6; border-radius: 5px; background: #edf2fb; }
+.card #right-panel .inline-condition-summary .compact-condition-value { color: #4b688b; font-size: 13px; line-height: 1.8; }
+.card #right-panel .inline-condition-row.is-editing { background: #f7faff; border-color: #a9c1e3; box-shadow: inset 3px 0 #729ad3; }
+.card #right-panel .inline-condition-actions button { color: #7891b0; background: #fff; border-color: #dfe7f3; border-radius: 4px; box-shadow: none; }
+.card #right-panel .inline-condition-row .inline-condition-value { background: #fff; border-color: #bfd0e7; border-radius: 5px; color: #355b88; min-height: 37px; font-size: 13px; line-height: 1.7; }
+.card .condition-settings-panel { padding: 18px; border: 1px solid #d7e3f3; border-radius: 7px; background: #fff; box-shadow: 0 3px 9px #2d527610; }
+.card .settings-heading { padding-bottom: 13px; border-bottom: 1px solid #e8eef6; gap: 10px; }
+.card .settings-heading h3 { color: #35577f; font-size: 14px; font-weight: 650; letter-spacing: -.02em; }
+.card .settings-eyebrow { color: #8498b4; font-size: 10px; font-weight: 500; }
+.card .settings-description { color: #7089aa; font-size: 12px; line-height: 1.8; }
+.card .kb-template-sentence { font-size: 13px; color: #536e91; line-height: 2.2; gap: 7px; }
+.card .kb-template-sentence :is(input, select), .card .settings-field select { height: 34px; border-radius: 5px; border-color: #c8d8ed; color: #355d90; background: #fff; font-size: 12px; }
+.card .settings-field > span, .card .settings-field > div > span { font-size: 11px; color: #5e718c; }
+.card .settings-preview { padding: 13px; border-radius: 5px; background: #f3f7fd; }
+.card .settings-preview textarea { color: #4b709b; border-color: #d0dff0; border-radius: 4px; font-size: 12px; line-height: 1.8; }
+.card .settings-preview small { color: #5d718e; font-size: 11px; }
+.card .strategy-quality-panel { border-color: #dfe7f2; border-radius: 6px; }
+.card .strategy-quality-tabs { background: #f6f9fd; padding: 0 8px; }
+.card .strategy-quality-tabs button { font-size: 11px; font-weight: 550; }
+.card .quality-summary strong { font-size: 12px; }
+.card .quality-summary span, .card .quality-issue strong, .card .quality-applied-row strong { font-size: 11px; }
+.card .condition-formula-bar { padding: 16px; border: 1px solid #d9e4f2; border-radius: 7px; background: #f3f7fc; box-shadow: none; }
+.card .condition-formula-heading strong { color: #4c6b93; font-size: 12px; font-weight: 650; }
+.card .condition-formula-letter { background: #e4ecfa; color: #3f67a3; border-radius: 4px; }
+.card .condition-formula-operator { color: #546a88; border-color: #d6e2f3; border-radius: 4px; background: #fff; }
+.card .condition-formula-letter.checked { color: #fff; background: #3565b4; }
+.card .condition-group-label { color: #5e7da9; background: #e8effb; border-radius: 4px; }
+
+/* The full-width answer has its own restrained document treatment. */
+.card .bottom-panel { padding: 18px 20px; border-top: 3px solid #809ac0; }
+.card .ment-header { margin-bottom: 20px; padding-bottom: 17px; border-color: #e6edf6; }
+.card .ment-title-group h3 { color: #2c476d; font-size: 17px; font-weight: 650; }
+.card .ment-title-group p { color: #7a8fac; font-size: 12px; }
+.card .ment-display { color: #516f93; font-size: 13px; line-height: 1.95; }
+.card .ment-textarea-edit { color: #516f93; font-size: 13px; line-height: 1.95; }
+.card .copy-button { padding: 8px 15px; font-size: 12px; }
+.card .copy-button.copied, .card .copy-button.copied:hover { color: #2a6d52; border-color: #bfdacd; background: #eaf5ee; }
+.card .edit-button { color: #7892b4; border-color: #dde7f3; background: #fff; font-size: 12px; }
+
+/* Fixed action columns prevent setting buttons from shifting values between rows. */
+.card #right-panel .inline-condition-row { display: grid; grid-template-columns: minmax(0, 1fr) 68px 124px; column-gap: 8px; }
+.card #right-panel .inline-condition-summary { grid-column: 1; display: grid; grid-template-columns: minmax(105px, .95fr) minmax(0, 1fr); column-gap: 12px; width: 100%; min-width: 0; }
+.card #right-panel .inline-condition-row .condition-summary-main { min-width: 0; max-width: 100%; }
+.card #right-panel .inline-condition-summary .compact-condition-value { min-width: 0; color: #3c5676; }
+.card #right-panel .inline-condition-row > .settings-open-button,
+.card #right-panel .inline-condition-row > .settings-action-placeholder { grid-column: 2; width: 68px; box-sizing: border-box; }
+.card #right-panel .inline-condition-row > .settings-open-button { padding: 6px; white-space: nowrap; }
+.card #right-panel .inline-condition-row > .inline-condition-actions { grid-column: 3; justify-content: flex-end; margin-left: 0; }
+.card #right-panel .inline-condition-actions button { box-sizing: border-box; flex-shrink: 0; white-space: nowrap; }
+.card #right-panel .inline-condition-actions .duplicate-button { width: 34px; min-width: 34px; padding: 0; }
+.card #right-panel .inline-settings-slot,
+.card #right-panel .inline-condition-row > .kb-inline-editor,
+.card #right-panel .inline-condition-row.is-editing > .inline-condition-value { grid-column: 1 / -1; box-sizing: border-box; width: 100%; min-width: 0; margin-left: 0; }
+.card .condition-category, .card .source-inquiry-meta, .card .settings-description,
+.card .ment-title-group p, .card .ai-draft-actions > span small { color: #5e718c; }
+.card .settings-eyebrow, .card .recommendation-kicker { color: #64758c; }
+.card .workspace-start-note { color: #65768d; }
+
+@media (max-width: 1024px) {
+  .container { padding: 16px; }
+  .card .app-intro { padding: 18px 20px; }
+  .card .main-content { padding: 16px; }
+  .card .panel, .card .bottom-panel { padding: 16px; }
+  .card .workspace-start { padding: 45px 15px; }
+}
+@media (max-width: 700px) {
+  .container { padding: 8px; }
+  .container > .card { border-radius: 9px; }
+  .card .app-intro { padding: 17px 15px; border-radius: 8px 8px 0 0; align-items: stretch; }
+  .card .app-brand { gap: 12px; align-items: flex-start; }
+  .card .app-brand-mark { width: 36px; height: 36px; flex-basis: 36px; border-radius: 8px; }
+  .card .app-brand-mark .workspace-icon { width: 21px; height: 21px; }
+  .card .app-eyebrow { font-size: 10px; }
+  .card .app-intro h1 { font-size: 22px; }
+  .card .app-description { font-size: 11px; }
+  .card .app-header-actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; }
+  .card .main-content { padding: 10px; }
+  .card .panel, .card .bottom-panel { padding: 15px; border-radius: 7px; }
+  .card .tabs-container { margin-bottom: 15px; }
+  .card .board-inquiry-browser-head { flex-wrap: wrap; }
+  .card .board-inquiry-browser-head button { margin-top: 3px; }
+  .card .board-queue-summary { gap: 8px 12px; }
+  .card .inbox-analysis-metrics > div { padding: 0 8px; }
+  .card .inbox-analysis-note { flex-wrap: wrap; }
+  .card .ai-draft-review-row { grid-template-columns: 60px minmax(0, 1fr); padding: 15px 10px; }
+  .card .panel-header, .card .recommendation-input-heading, .card .settings-heading { flex-wrap: wrap; }
+  .card .workspace-start { padding: 36px 8px; }
+  .card .workspace-start-flow { gap: 12px; }
+  .card .board-inquiry-browser-list > button { padding-left: 12px; }
+  .card .board-queue-layout { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .card .board-queue-brokers { display: flex; gap: 5px; padding: 6px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #e1e8f2; }
+  .card .board-queue-brokers button { flex: 0 0 auto; width: auto; margin: 0; padding: 7px 9px; white-space: nowrap; font-size: 11px; }
+  .card #right-panel .inline-condition-summary { flex: 1 0 100%; }
+  .card #right-panel .inline-condition-row .condition-summary-main { flex: 1 1 auto; }
+  .card #right-panel .inline-condition-actions { margin-left: auto; }
+  .card #right-panel .inline-condition-row.is-editing .inline-condition-value { flex-basis: 100%; margin-left: 0; }
+  .card #right-panel .manual-panel-content { max-height: none; overflow: visible; }
+  .card #right-panel .inline-condition-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .card #right-panel .inline-condition-summary { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); row-gap: 5px; }
+  .card #right-panel .inline-condition-row .compact-condition-value { display: block; padding-left: 32px; white-space: normal; overflow-wrap: anywhere; }
+  .card #right-panel .inline-condition-row > .settings-open-button { grid-column: 1; justify-self: start; width: 60px; }
+  .card #right-panel .inline-condition-row > .settings-action-placeholder { display: none; }
+  .card #right-panel .inline-condition-row > .inline-condition-actions { grid-column: 2; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card *, .card *::before, .card *::after { scroll-behavior: auto; transition-duration: 0s; }
+}

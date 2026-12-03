@@ -112,6 +112,26 @@ test('본문에서 설정 변경 후 적용하면 패널이 닫히고 본문에 
  expect(container.querySelector('.inline-condition-value')).toBeNull();
 });
 
+function InlineAmountHarness() {
+ const [conditions,setConditions]=useState([{
+  broker:'미래에셋증권',path:'가격/거래량>거래량조건>거래대금 범위',detail:'0봉전 거래대금이 100백만 이상 500백만 이하',
+  inputSchema:{kind:'inline',name:'거래대금 범위',template:'(C1)봉전 거래대금이 (C2)백만 이상 (C3)백만 이하',fields:['0','100','500'].map((defaultValue,i)=>({packet:`C${i+1}`,type:'number',defaultValue}))}
+ }]);
+ return <SelectedConditions selectedConditions={conditions} onCommentChange={(index,comment)=>setConditions(list=>list.map((condition,i)=>i===index?{...condition,comment}:condition))}/>;
+}
+
+test('미래에셋 거래대금 범위 적용 후 편집기를 접고 다시 열어도 수정값을 유지한다',async()=>{
+ await act(async()=>root.render(<InlineAmountHarness/>));
+ await act(async()=>Simulate.click(container.querySelector('.inline-condition-summary')));
+ await act(async()=>{const input=container.querySelector('[aria-label="거래대금 범위 C3"]');input.value='50999';Simulate.change(input);});
+ expect(container.querySelector('.settings-apply').disabled).toBe(false);
+ await act(async()=>Simulate.click(container.querySelector('.settings-apply')));
+ expect(container.querySelector('.kb-inline-editor')).toBeNull();
+ expect(container.querySelector('.compact-condition-value').textContent).toBe('0봉전 거래대금이 100백만 이상 50,999백만 이하');
+ await act(async()=>Simulate.click(container.querySelector('.inline-condition-summary')));
+ expect(container.querySelector('[aria-label="거래대금 범위 C3"]').value).toBe('50999');
+});
+
 function ReorderSettingsHarness({duplicate=false}){
  const [conditions,setConditions]=useState((duplicate?['같은 조건','같은 조건']:['첫 조건','둘째 조건']).map(path=>({broker:'NH증권',path,detail:'종가 기준',inputSchema:settingsSchema})));
  return <SelectedConditions selectedConditions={conditions} onCommentChange={(index,comment)=>setConditions(list=>list.map((c,i)=>i===index?{...c,comment}:c))} onMove={(index)=>setConditions(list=>[list[1],list[0]])} onRemove={index=>setConditions(list=>list.filter((_,i)=>i!==index))}/>;

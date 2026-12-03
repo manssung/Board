@@ -39,7 +39,7 @@ export default function InboxAnalysisProgress({ progress, onTogglePaused, onRetr
             <span>확인 {processed}/{total}건 · {percent}%</span>
           </div>
       </>
-      <p className="inbox-analysis-note">무료 AI: 하루 최대 20회 요청(자동 분석·직접 질문·재시도 합산). 한도에 도달하면 남은 문의는 갱신 후 처리합니다.</p>
+      <p className="inbox-analysis-limit">하루 최대 20회 요청 <span>· 자동 분석·직접 질문·재시도 합산</span></p>
       <div className="inbox-analysis-note" aria-live="polite">
         {paused ? <span>이 화면의 진행 중인 요청은 마무리한 뒤 멈춥니다. 서버 예약 분석은 별도로 실행됩니다.</span>
           : quotaBlocked ? <span>{formatAnalysisTime(quotaWait.retryAt)} 이후 자동으로 다시 시도합니다.</span>
@@ -49,7 +49,11 @@ export default function InboxAnalysisProgress({ progress, onTogglePaused, onRetr
                   : total > 0 ? <span>오래된 문의부터 한 건씩 처리합니다.</span> : null}
         {lastCompletedAt && <span className="inbox-analysis-last-completed">최근 저장 완료 {formatAnalysisTime(lastCompletedAt)}</span>}
       </div>
-      <p className="inbox-analysis-scope">완료는 공용 저장까지 끝난 건수입니다. 작업불가는 추천 조건 없음과 자동 분석 제외를 포함합니다. 재시도·저장 대기는 대기에 포함합니다. 화면에서는 한 건씩 분석합니다. 서버 예약 실행을 설정하면 웹을 닫아도 매일 오전 6시에 미분석 문의를 처리합니다.</p>
+      <details className="inbox-analysis-guide">
+        <summary>집계 기준·운영 안내</summary>
+        <p className="inbox-analysis-scope">완료는 공용 저장까지 끝난 건수입니다. 작업불가는 추천 조건 없음과 자동 분석 제외를 포함합니다. 재시도·저장 대기는 대기에 포함합니다.</p>
+        <p className="inbox-analysis-scope">무료 AI는 하루 최대 20회 요청을 사용합니다. 한도에 도달하면 남은 문의는 갱신 후 처리합니다. 화면에서는 한 건씩 분석합니다. 서버 예약 실행을 설정하면 웹을 닫아도 매일 오전 6시에 미분석 문의를 처리합니다.</p>
+      </details>
     </section>
   );
 }

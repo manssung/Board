@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { PREANALYSIS_LABELS } from '../util/inboxPreanalysis';
 import InboxAnalysisProgress, { formatAnalysisTime } from './InboxAnalysisProgress';
+import WorkspaceIcon from './WorkspaceIcon';
 
 const PAGE_SIZE = 5;
 
 export default function InboxInquiryBrowser({
   inquiries,
+  selectedInquiry,
   loading,
   error,
   lastUpdatedAt,
@@ -70,20 +72,24 @@ export default function InboxInquiryBrowser({
           <div className="board-inquiry-browser-list">
             {pagedInquiries.map((inquiry) => {
               const analysisStatus = getAnalysisStatus(inquiry);
+              const isSelected = selectedInquiry != null && String(selectedInquiry.id) === String(inquiry.id) && selectedInquiry.broker === inquiry.broker;
               const detail = ['failed', 'limit_reached', 'save_pending'].includes(analysisStatus) ? getAnalysisDetail?.(inquiry) : null;
               return (
-                <button type="button" key={inquiry.id} onClick={() => onSelect(inquiry)}>
-                  <span><em>{inquiry.broker}</em><small>게시글 #{inquiry.id} · {inquiry.author} · {inquiry.receivedAt}</small></span>
-                  <strong>
+                <button type="button" key={inquiry.id} onClick={() => onSelect(inquiry)} className={`board-inquiry-row${isSelected ? ' is-selected' : ''}`} aria-current={isSelected ? 'true' : undefined}>
+                  <span className="board-inquiry-meta"><em>{inquiry.broker}</em>{isSelected && <span className="inquiry-selected-label">선택됨</span>}<small>게시글 #{inquiry.id} · {inquiry.author} · {inquiry.receivedAt}</small></span>
+                  <span className="board-inquiry-heading">
+                    <strong className="board-inquiry-title" title={inquiry.title}>{inquiry.title}</strong>
+                    <span className="board-inquiry-badges">
                     {inquiry.isFollowUp && <mark>재문의</mark>}
                     <mark className={`attachment ${inquiry.hasImageAttachment ? 'present' : 'absent'}`}>
                       {inquiry.hasImageAttachment ? '파일 있음' : '파일 없음'}
                     </mark>
                     <mark className={`analysis-status ${analysisStatus}`}>{PREANALYSIS_LABELS[analysisStatus]}</mark>
-                    {inquiry.title}
-                  </strong>
+                    </span>
+                  </span>
                   <p>{inquiry.query}</p>
                   {detail && <small className="board-analysis-issue">{detail.reason} {detail.retryAt ? formatAnalysisTime(detail.retryAt) + ' 이후 순차 재시도' : '설정 확인 후 실패 건 재시도를 눌러 주세요.'}</small>}
+                  <span className="board-inquiry-open"><WorkspaceIcon name="arrow" /></span>
                 </button>
               );
             })}

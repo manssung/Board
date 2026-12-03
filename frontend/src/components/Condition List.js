@@ -11,7 +11,7 @@ const getDisplayParts = (condition) => {
   return parts.slice(1);
 };
 
-export default function ConditionList({ conditions, onConditionClick, searchComponent, warning, isSearching = false }) {
+export default function ConditionList({ conditions, onConditionClick, searchComponent, warning, isSearching = false, loading = false, error = null, hasBroker = true }) {
   const [expandedCategories, setExpandedCategories] = useState(new Set());
 
   const groupedConditions = useMemo(() => {
@@ -33,10 +33,10 @@ export default function ConditionList({ conditions, onConditionClick, searchComp
     });
   };
 
-  if (!conditions || conditions.length === 0) {
+  if (loading || error || !conditions || conditions.length === 0) {
     return (
-      <div className="condition-list">
-        <div className="empty-list-message"><p>표시할 조건이 없습니다.</p></div>
+      <div className="condition-list" aria-busy={loading}>
+        <div className="empty-list-message" role={error ? 'alert' : 'status'}><p>{loading ? '증권사 조건을 불러오고 있습니다. 완료되면 검색 결과가 표시됩니다.' : error || (!hasBroker ? '증권사를 선택해 주세요.' : isSearching ? '검색 결과가 없습니다.' : '표시할 조건이 없습니다.')}</p></div>
       </div>
     );
   }
